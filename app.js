@@ -378,6 +378,10 @@
     return String(value).replace(/[\\`*_<>\[\]]/g, '\\$&');
   }
 
+  function markdownParagraphs(paragraphs) {
+    return paragraphs.flatMap(paragraph => [markdown(paragraph), '']);
+  }
+
   function exportBuild() {
     const total = rules.totals(state);
     const problems = rules.problems(state, total);
@@ -388,14 +392,31 @@
       `- **Project slots:** ${total.spent} spent / ${total.slots} total (${total.remaining} remaining)`];
     if (state.mode !== 'freeform') lines.push(`- **Threat:** ${total.threat}`, `- **Readiness:** ${total.readiness}`);
     if (problems.length) lines.push('', '### Remaining requirements', '', ...problems.map(([, problem]) => '- ' + markdown(problem)));
-    lines.push('', '## Selected choices', '');
+
+    const worldLore = {
+      prologue: 'Prologue', degradation: words.degradation, countries: words.countries,
+      cities: words.cities, allies: words.allies, archetypes: words.invasion,
+      scale: 'The Borelli-Basov Instability Scale'
+    };
+    lines.push('', '## Setting', '');
+    for (const [key, title] of Object.entries(worldLore)) {
+      lines.push(`### ${title}`, '', ...markdownParagraphs(data.lore[key]));
+    }
+    const level = data.scale.find(entry => entry.level === total.level);
+    if (level) lines.push(`#### Current instability level ${markdown(level.label)}`, '', markdown(level.text), '');
+    lines.push('### Project background', '');
+    for (const key of categories) {
+      lines.push(`#### ${words[key]} Projects`, '', ...markdownParagraphs(data.lore[key]));
+    }
+
+    lines.push('## Selected choices', '');
     const chosen = sections();
     if (!chosen.length) lines.push('No choices selected.', '');
     for (const [label, entries] of chosen) {
       lines.push(`### ${label}`, '');
       for (const choice of entries) {
         const { title, description, effect, requirement, natural, id } = choice;
-        lines.push(`#### ${markdown(title)}`, '', ...description.flatMap(paragraph => [markdown(paragraph), '']));
+        lines.push(`#### ${markdown(title)}`, '', ...markdownParagraphs(description));
         const cost = selectionCost(choice, total, true);
         if (cost) lines.push(`- **Selection:** ${markdown(cost)}`);
         if (effect) lines.push(`- **Effect:** ${markdown(effect)}`);
@@ -405,11 +426,12 @@
         if (state.tuning.includes(id)) lines.push(`- **Instability adjustment applied:** ${choice.tune > 0 ? '+1' : '−1'}`);
         if (cost || effect || requirement || choice.capstone || perks[id] || state.tuning.includes(id)) lines.push('');
         if (natural) lines.push(`##### Natural Trait — ${markdown(natural.title)}`, '',
-          ...natural.description.flatMap(paragraph => [markdown(paragraph), '']), '- **Effect:** +1 project slot, +1 threat', '');
+          ...markdownParagraphs(natural.description), '- **Effect:** +1 project slot, +1 threat', '');
       }
     }
+    lines.push('## The Siege', '', ...markdownParagraphs(data.lore.siege));
     if (state.mode !== 'freeform') {
-      lines.push('## The Siege', '', `### Threat · ${total.threat}`, '', markdown(outcome.threat.text), '',
+      lines.push(`### Threat · ${total.threat}`, '', markdown(outcome.threat.text), '',
         `### Readiness · ${total.readiness}`, '', markdown(outcome.readiness.text), '');
     }
     const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' }));
