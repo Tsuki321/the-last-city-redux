@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#131119">
+  <meta name="description" content="Lead one of humanity's last cities in an interactive adaptation of The Last City Redux by hexalby.">
+  <title>The Last City Redux · Interactive CYOA</title>
+  <link rel="icon" href="assets/art/cover.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Spectral:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="data.js" defer></script>
+  <script src="rules.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to choices</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="wordmark" href="#city-setup"><span class="city-mark" aria-hidden="true"></span>The Last City <small>Redux</small></a>
+      <nav class="stages" aria-label="CYOA sections">
+        <a href="#city-setup">City Setup</a>
+        <a href="#invasion">The Invasion</a>
+        <a href="#projects">Projects</a>
+        <a href="#siege">The Siege</a>
+      </nav>
+      <button class="button primary top-export" type="button" data-export>Export <span>.md</span></button>
+    </div>
+  </header>
+  <main id="main" class="page">
+    <section id="cover" class="cover" aria-labelledby="game-title">
+      <img src="assets/art/cover.webp" width="1166" height="404" alt="" fetchpriority="high">
+      <h1 id="game-title" class="visually-hidden">The Last City Redux</h1>
+      <div class="cover-footer">
+        <p>An interactive CYOA by <strong>hexalby</strong></p>
+        <div class="cover-actions">
+          <button class="button quiet" type="button" data-dialog="prologue">Read the prologue</button>
+          <a class="button" href="#city-setup/degradation">Start building <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+    </section>
+    <div class="layout">
+      <section id="screen" class="screen" aria-label="Choices"></section>
+      <aside id="build" class="build" aria-labelledby="build-heading"></aside>
+    </div>
+    <noscript><p>Enable JavaScript to select choices, calculate scores, and export your city.</p></noscript>
+    <footer class="footer">
+      <span>The Last City Redux v1.0 by hexalby</span>
+      <button class="link-button" type="button" data-dialog="credits">Art and source credits</button>
+    </footer>
+  </main>
+  <dialog id="reference" aria-labelledby="dialog-title">
+    <div class="dialog-header">
+      <h2 id="dialog-title"></h2>
+      <form method="dialog"><button class="button quiet" type="submit" autofocus>Close</button></form>
+    </div>
+    <div id="dialog-content" class="dialog-content"></div>
+  </dialog>
+  <div id="status" class="visually-hidden" role="status" aria-live="polite"></div>
+</body>
+</html>
