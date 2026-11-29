@@ -35,10 +35,15 @@
   };
   const setupGroups = ['degradation', 'countries', 'cities', 'city-drawbacks', 'allies'];
   const invasionGroups = ['archetypes', 'invader-traits', 'invader-drawbacks'];
+  const wideGroups = ['city-drawbacks', 'invader-traits', 'invader-drawbacks'];
   const worldSections = [...setupGroups, ...invasionGroups];
   const bannerArt = { degradation: 'instability', countries: 'survivors', cities: 'city',
     allies: 'allies', archetypes: 'invasion', technological: 'technological',
     magical: 'magical', social: 'social', special: 'special', siege: 'siege' };
+  const artSizes = globalThis.CITY_ART_SIZES ?? {};
+  const singleColumnArt = '(max-width: 410px) calc(100vw - 2rem)';
+  const cardArtSizes = `${singleColumnArt}, (max-width: 800px) 50vw, (max-width: 1060px) 37vw, 345px`;
+  const wideArtSizes = `${singleColumnArt}, (max-width: 800px) 50vw, (max-width: 1376px) 40vw, 520px`;
   const stages = ['city-setup', 'invasion', 'projects', 'siege'];
   const single = { degradation: 'degradation', cities: 'city', archetypes: 'archetype' };
   const openLore = new Set();
@@ -100,13 +105,23 @@
     return (values ?? []).map(value => `<p>${html(value)}</p>`).join('');
   }
 
+  function artImage(file, sizes) {
+    const src = `assets/art/${file}`;
+    const dimensions = artSizes[file];
+    const responsive = dimensions ? ` width="${dimensions[0]}" height="${dimensions[1]}"
+      srcset="${src} ${dimensions[0]}w, assets/art/2x/${file} ${2 * dimensions[0]}w, assets/art/4x/${file} ${4 * dimensions[0]}w"
+      sizes="auto, ${sizes}"` : '';
+    return `<img src="${src}" alt="" loading="lazy" decoding="async"${responsive}>`;
+  }
+
   function groupIntro(key, hint = hints[key], title = words[key]) {
     const image = bannerArt[key];
     const story = data.lore[key];
-    return `<div class="group-head">${image ? `<img src="assets/art/${image}.webp" alt="" loading="lazy">` : ''}
-      <div><h3>${title}</h3>${hint ? `<p class="hint">${hint}</p>` : ''}
+    return `<div class="group-head${image ? ' illustrated' : ''}">
+      <div class="group-copy"><h3>${title}</h3>${hint ? `<p class="hint">${hint}</p>` : ''}
       ${story?.length ? `<details class="group-lore" data-lore="${key}" ${openLore.has(key) ? 'open' : ''}>
-        <summary>Read the background</summary>${paras(story)}</details>` : ''}</div></div>`;
+        <summary>Read the background</summary>${paras(story)}</details>` : ''}</div>
+      ${image ? `<div class="group-art">${artImage(`${image}.webp`, '(max-width: 520px) 90vw, 320px')}</div>` : ''}</div>`;
   }
 
   function selected(choice) {
@@ -157,17 +172,17 @@
     const { id, title, art, tier, description, requirement, effect, natural, tune } = choice;
     const picked = selected(choice);
     const locked = lock(choice, total);
-    const statusLabel = picked ? 'Selected' : '';
     const cost = selectionCost(choice, total, picked);
     const requirementText = requirement ? `Requires ${byId[requirement].title}` : '';
     const findPerk = choice.section === 'countries' ? perks[id] : null;
     const action = picked ? 'Remove' : locked ? 'Unavailable' : 'Select';
     const detailId = `description-${id}`;
+    const sizes = tier === 'grand' ? '(max-width: 680px) calc(100vw - 2rem), 640px'
+      : wideGroups.includes(choice.section) ? wideArtSizes : cardArtSizes;
     return `<article class="card ${picked ? 'picked' : ''} ${tier === 'grand' ? 'grand' : ''}" data-card="${id}">
-      <div class="card-art"><img src="assets/art/${art}" alt="" loading="lazy" decoding="async">
-        ${statusLabel ? `<span class="picked-tag" aria-hidden="true">${statusLabel}</span>` : ''}</div>
+      <div class="card-art">${artImage(art, sizes)}</div>
       <div class="card-body">
-        <h4>${html(title)}</h4>
+        <div class="card-title"><h4>${html(title)}</h4>${picked ? '<span class="picked-tag" aria-hidden="true">Selected</span>' : ''}</div>
         <div class="card-meta">
           ${[cost, effect, requirementText, findPerk ? `Free project available: ${byId[findPerk].title}` : '']
             .filter(Boolean).map(value => `<span>${html(value)}</span>`).join('')}
@@ -206,7 +221,7 @@
       `<a href="#${stage}/${key}">${words[key]}</a>`).join('')}</nav>`)
       + keys.map(key => `<section class="choice-group" id="${key}" tabindex="-1">
         ${groupIntro(key, groupHint(key, total))}
-        <div class="card-grid ${['city-drawbacks', 'invader-traits', 'invader-drawbacks'].includes(key) ? 'wide' : ''}">
+        <div class="card-grid ${wideGroups.includes(key) ? 'wide' : ''}">
           ${groups[key].map(choice => card(choice, total)).join('')}</div></section>`).join('')
       + `<div class="stage-footer"><a class="button primary" href="#${next}">${words[next]} <span aria-hidden="true">→</span></a></div>`;
   }

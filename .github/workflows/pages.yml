@@ -1,0 +1,85 @@
+name: Upscale artwork and publish Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+
+jobs:
+  artwork:
+    name: Upscale artwork (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install image processing dependencies
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.8.0+cpu'
+          python -m pip install 'numpy==2.2.6' 'Pillow==12.2.0'
+      - name: Download and verify the official Real-ESRGAN model
+        run: |
+          curl --retry 3 --location --fail --silent --show-error \
+            --output realesr-general-x4v3.pth \
+            'https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth'
+          echo '8dc7edb9ac80ccdc30c3a5dca6616509367f05fbc184ad95b731f05bece96292  realesr-general-x4v3.pth' | sha256sum --check
+      - name: Generate 2× and 4× WebP images
+        run: python tools/upscale_art.py realesr-general-x4v3.pth assets/art enhanced --shard ${{ matrix.shard }} --shards 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artwork-${{ matrix.shard }}
+          path: enhanced
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  package:
+    needs: artwork
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Copy site and native artwork
+        run: |
+          mkdir _site
+          cp -R index.html styles.css data.js rules.js app.js .nojekyll assets _site/
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: artwork-*
+          path: _site/assets/art
+          merge-multiple: true
+      - name: Check generated images and enable responsive delivery
+        run: |
+          python -m pip install 'Pillow==12.2.0'
+          python tools/prepare_pages.py _site
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the enhanced site to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
