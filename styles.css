@@ -270,6 +270,7 @@ dialog {
 dialog::backdrop { background: #08060bdb; }
 .dialog-header { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .85rem 1.2rem; border-bottom: 1px solid var(--border); background: var(--raised); }
 .dialog-content { padding: 1rem 1.2rem; }
+.dialog-content > img { width: min(100%, 24rem); height: auto; margin: 0 auto 1rem; border-radius: 4px; }
 .dialog-content h3 { margin: 1rem 0 .45rem; color: var(--accent); }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: .92rem; }

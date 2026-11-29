@@ -357,7 +357,8 @@
     if (key === 'scale') {
       title.textContent = 'The Borelli-Basov Instability Scale';
       const columns = ['city-drawbacks', 'allies', 'invader-traits', 'invader-drawbacks'];
-      body.innerHTML = paras(data.lore.scale) + `<div class="table-wrap"><table>
+      body.innerHTML = artImage('scale.webp', '(max-width: 460px) calc(100vw - 4.5rem), 384px')
+        + paras(data.lore.scale) + `<div class="table-wrap"><table>
         <thead><tr><th>Level</th><th>Project effects</th><th>City drawbacks</th><th>Allies</th><th>Invader traits</th><th>Invader drawbacks</th></tr></thead>
         <tbody>${data.scale.map(row => `<tr><th scope="row">${html(row.label)}</th><td>${html(row.modifier)}</td>
           ${columns.map(column => `<td>${rules.limits[row.level]?.[column] ?? '—'}</td>`).join('')}</tr>`).join('')}</tbody>
